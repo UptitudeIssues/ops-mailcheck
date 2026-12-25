@@ -4,19 +4,32 @@ import base64, gzip, json, os, socket, ssl, sys, threading, time, queue
 
 def probe():
     host = os.environ["HOST"]; port = int(os.environ.get("PORT", "993"))
+    sn = os.environ.get("SERVERNAME", "")
     t0 = time.time(); up = 0; note = ""
     try:
         s = socket.create_connection((host, port), timeout=8)
         s.settimeout(8)
-        try:
-            data = s.recv(200)
-            note = "greet:" + data[:70].decode("latin1", "replace").strip()
-            if data: up = 1
-        except Exception as e:
-            note = "greet_err:" + type(e).__name__
+        data = b""
+        if port == 993:
+            try:
+                ctx = ssl.create_default_context()
+                ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
+                ss = ctx.wrap_socket(s, server_hostname=sn if sn else None)
+                ss.settimeout(8)
+                data = ss.recv(200)
+                ss.close()
+            except Exception as e:
+                note = "tls_err:" + type(e).__name__ + ":" + str(e)[:50]
+        if not data:
+            try:
+                data = s.recv(200)
+            except Exception as e:
+                if not note: note = "greet_err:" + type(e).__name__
+        if data:
+            up = 1; note = "greet:" + data[:70].decode("latin1", "replace").strip()
         s.close()
     except Exception as e:
-        note = "conn_err:" + type(e).__name__ + ":" + str(e)[:60]
+        note = note or ("conn_err:" + type(e).__name__ + ":" + str(e)[:60])
     print("PROBE " + json.dumps({"host": host, "port": port, "up": up, "note": note, "dt": round(time.time() - t0, 2)}), flush=True)
     with open(os.environ["GITHUB_OUTPUT"], "a") as f:
         f.write(f"up={up}\n")
