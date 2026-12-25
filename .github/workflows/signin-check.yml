@@ -1,0 +1,37 @@
+name: signin-check
+on:
+  workflow_dispatch:
+    inputs:
+      user:
+        description: "login or email"
+        required: true
+        default: "baba-boota"
+      pairs_gz_b64:
+        description: "gzip+base64 JSON pairs"
+        required: true
+      start:
+        description: "start index"
+        required: false
+        default: "0"
+      count:
+        description: "count"
+        required: false
+        default: "3"
+      pause:
+        description: "pause seconds"
+        required: false
+        default: "2.5"
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: run
+        env:
+          USER_LOGIN: ${{ inputs.user }}
+          PAIRS_GZ_B64: ${{ inputs.pairs_gz_b64 }}
+          START: ${{ inputs.start }}
+          COUNT: ${{ inputs.count }}
+          PAUSE: ${{ inputs.pause }}
+        run: python3 scripts/signin_check.py
