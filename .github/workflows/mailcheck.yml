@@ -1,0 +1,64 @@
+name: mailcheck
+on:
+  workflow_dispatch:
+    inputs:
+      host:
+        description: "imap host or ip"
+        required: false
+        default: "176.100.39.142"
+      servername:
+        description: "tls sni"
+        required: false
+        default: "mx.baaboota.com"
+      port:
+        description: "port"
+        required: false
+        default: "993"
+      pairs_gz_b64:
+        description: "gzip+base64 pairs (user<TAB>pass<TAB>tag per line)"
+        required: true
+      concurrency:
+        description: "concurrency"
+        required: false
+        default: "16"
+      timeout:
+        description: "timeout sec"
+        required: false
+        default: "45"
+      tag:
+        description: "tag"
+        required: false
+        default: "r44"
+      stop_on_ok:
+        description: "stop on first ok (1/0)"
+        required: false
+        default: "1"
+      probe_only:
+        description: "probe only (1/0)"
+        required: false
+        default: "0"
+jobs:
+  mailcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        id: probe
+        env:
+          HOST: ${{ inputs.host }}
+          SERVERNAME: ${{ inputs.servername }}
+          PORT: ${{ inputs.port }}
+        run: python3 scripts/mailcheck.py probe
+      - name: run
+        if: steps.probe.outputs.up == '1' && inputs.probe_only != '1'
+        env:
+          PAIRS_GZ_B64: ${{ inputs.pairs_gz_b64 }}
+          HOST: ${{ inputs.host }}
+          SERVERNAME: ${{ inputs.servername }}
+          PORT: ${{ inputs.port }}
+          CONCURRENCY: ${{ inputs.concurrency }}
+          TIMEOUT: ${{ inputs.timeout }}
+          TAG: ${{ inputs.tag }}
+          STOP_ON_OK: ${{ inputs.stop_on_ok }}
+        run: python3 scripts/mailcheck.py run
