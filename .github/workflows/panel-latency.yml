@@ -1,0 +1,37 @@
+name: panel-latency
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "timing or try"
+        required: false
+        default: "timing"
+      targets_gz_b64:
+        description: "gzip+base64 target list"
+        required: true
+      pause:
+        description: "pause seconds"
+        required: false
+        default: "0.8"
+      max_req:
+        description: "max login2 requests"
+        required: false
+        default: "28"
+      tag:
+        description: "tag"
+        required: false
+        default: "r45"
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: run
+        env:
+          MODE: ${{ inputs.mode }}
+          TARGETS_GZ_B64: ${{ inputs.targets_gz_b64 }}
+          PAUSE: ${{ inputs.pause }}
+          MAX_REQ: ${{ inputs.max_req }}
+          TAG: ${{ inputs.tag }}
+        run: python3 scripts/panel_probe.py
